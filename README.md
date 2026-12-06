@@ -18,12 +18,12 @@ Cross-platform crypto primitives for building apps for TON blockchain. Uses nati
 - SHA-512
 - HMAC-SHA-512
 - PBKDF2-SHA-512
+- ML-DSA-44
+- SLH-DSA-SHA2-192s
 - TON Mnemonics
 - NaCL sign/verify for signing (used by TON blockchain)
 - NaCL sealBox/openBox for symmetric encryption
 - SLIP-10 Ed25519 HD Keys (for hierarchical keys)
-- [Post-quantum reserve seed derivation](#post-quantum-reserve-keys) from TON mnemonics or BIP-39 seeds
-- ML-DSA-44 and SLH-DSA-SHA2-192s: public key derivation, signing, and signature verification
 
 ## Install
 
