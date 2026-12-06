@@ -58,9 +58,17 @@ export async function mnemonicToEntropy(mnemonicArray: string[], password?: stri
     return await hmac_sha512(mnemonicArray.join(' '), password && password.length > 0 ? password : '');
 }
 
-async function deriveMnemonicSeed(mnemonicArray: string[], salt: string, length: number, password?: string | null) {
+async function deriveMnemonicSeed(
+    mnemonicArray: string[],
+    password: string | null | undefined,
+    derive: (root: Buffer) => Promise<Buffer>,
+) {
     const entropy = await mnemonicToEntropy(mnemonicArray, password);
-    return pbkdf2_sha512(entropy, salt, PBKDF_ITERATIONS, length);
+    try {
+        return await derive(entropy);
+    } finally {
+        entropy.fill(0);
+    }
 }
 
 export async function mnemonicToSeed(mnemonicArray: string[], seed: string, password?: string | null | undefined) {
@@ -70,7 +78,7 @@ export async function mnemonicToSeed(mnemonicArray: string[], seed: string, pass
     //   td::pbkdf2_sha512(as_slice(to_entropy()), "TON default seed", PBKDF_ITERATIONS, hash.as_mutable_slice());
     //   return hash;
     // }
-    return deriveMnemonicSeed(mnemonicArray, seed, 64, password);
+    return deriveMnemonicSeed(mnemonicArray, password, root => pbkdf2_sha512(root, seed, PBKDF_ITERATIONS, 64));
 }
 
 /**
@@ -120,14 +128,31 @@ export async function mnemonicToHDSeed(mnemonicArray: string[], password?: strin
     return (await mnemonicToSeed(mnemonicArray, 'TON HD Keys seed', password));
 }
 
+function deriveReserveSeed(root: Buffer, salt: string, length: number) {
+    if (!Buffer.isBuffer(root) || root.length !== 64) {
+        throw new Error('Expected a 64-byte TON entropy or BIP-39 seed');
+    }
+    return pbkdf2_sha512(root, salt, PBKDF_ITERATIONS, length);
+}
+
+/** Derive from TON mnemonic entropy or the BIP-39 seed before any HD path. */
+export async function deriveMlDsa44Seed(root: Buffer): Promise<Buffer> {
+    return deriveReserveSeed(root, 'TON ML-DSA-44 seed', 32);
+}
+
+/** Same root as deriveMlDsa44Seed, with a separate domain and output length. */
+export async function deriveSlhDsaSha2_192sSeed(root: Buffer): Promise<Buffer> {
+    return deriveReserveSeed(root, 'TON SLH-DSA-SHA2-192s seed', 72);
+}
+
 /** Derive the 32-byte seed for ML-DSA-44 key generation (FIPS 204). */
 export function mnemonicToMlDsa44Seed(mnemonicArray: string[], password?: string | null): Promise<Buffer> {
-    return deriveMnemonicSeed(normalizeMnemonic(mnemonicArray), 'TON ML-DSA-44 seed', 32, password);
+    return deriveMnemonicSeed(normalizeMnemonic(mnemonicArray), password, deriveMlDsa44Seed);
 }
 
 /** Derive SK.seed || SK.prf || PK.seed (24 bytes each) for SLH-DSA-SHA2-192s (FIPS 205). */
 export function mnemonicToSlhDsaSha2_192sSeed(mnemonicArray: string[], password?: string | null): Promise<Buffer> {
-    return deriveMnemonicSeed(normalizeMnemonic(mnemonicArray), 'TON SLH-DSA-SHA2-192s seed', 72, password);
+    return deriveMnemonicSeed(normalizeMnemonic(mnemonicArray), password, deriveSlhDsaSha2_192sSeed);
 }
 
 /**

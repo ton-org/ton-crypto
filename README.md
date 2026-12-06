@@ -94,6 +94,46 @@ const slhDsaSha2_192sSeed: Buffer = await mnemonicToSlhDsaSha2_192sSeed(mnemonic
 const wordlist = mnemonicWordList; // BIP39 word list
 ```
 
+## Post-quantum reserve keys
+
+For native TON words use `mnemonicToMlDsa44Seed` or `mnemonicToSlhDsaSha2_192sSeed`.
+If you already have a 64-byte TON mnemonic entropy or BIP-39 seed, pass it as a `Buffer`
+to `deriveMlDsa44Seed(root)` or `deriveSlhDsaSha2_192sSeed(root)`. For BIP-39 use
+the seed **before** the account's HD path. These functions never modify the caller's root.
+
+| Scheme | PBKDF2-HMAC-SHA512 salt (UTF-8, 100,000 iterations) | Seed | Raw public key |
+| --- | --- | ---: | ---: |
+| ML-DSA-44 | `TON ML-DSA-44 seed` | 32 bytes | 1,312 bytes |
+| SLH-DSA-SHA2-192s | `TON SLH-DSA-SHA2-192s seed` | 72 bytes: `SK.seed ‖ SK.prf ‖ PK.seed` | 48 bytes |
+
+The signing API is a separate ESM entry point, so existing Ed25519 imports do not load or
+bundle the post-quantum backend. It uses the optional dependency `@noble/post-quantum@0.7.1`;
+install with optional dependencies enabled to use it. The backend requires Node >=20.19
+or a modern browser with `Object.hasOwn` and Web Crypto. Run these synchronous operations
+in a worker on the web: SLH-DSA signing in particular can take several seconds.
+
+```js
+import { mnemonicToMlDsa44Seed } from '@ton/crypto';
+import { mlDsa44 } from '@ton/crypto/post-quantum.mjs';
+
+const seed = await mnemonicToMlDsa44Seed(words);
+try {
+    const publicKey = mlDsa44.publicKeyFromSeed(seed);
+    const signature = mlDsa44.sign(message, seed, context);
+    const valid = mlDsa44.verify(message, signature, publicKey, context);
+} finally {
+    seed.fill(0);
+}
+```
+
+`slhDsaSha2_192s` exposes the same three methods. Inputs and outputs are `Uint8Array`
+(including `Buffer`). Supply the original message; signing uses pure ML-DSA or SLH-DSA
+with fresh randomness. The optional context is 0–255 bytes (empty by default) and must
+match at verification. Invalid signatures and wrong key/signature lengths return `false`;
+invalid seed lengths and oversized contexts are errors. The signing wrapper clears its
+expanded secret key, but JavaScript does not guarantee complete erasure or constant-time
+execution. These are not FIPS-validated modules.
+
 ## NaCL-compatible Ed25519 signing
 Ed25519 is used by TON in contracts to check signatures.
 

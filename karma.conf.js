@@ -32,7 +32,7 @@ module.exports = function (config) {
         // list of files / patterns to load in the browser
         // Here I'm including all of the the Jest tests which are all under the __tests__ directory.
         // You may need to tweak this patter to find your test files/
-        files: ['./karma.setup.js', 'src/**/*.ts'],
+        files: ['./karma.setup.js', 'src/**/*.ts', 'test/post-quantum.browser.mjs'],
 
         browsers: ['ChromeHeadless'],
 
@@ -41,6 +41,7 @@ module.exports = function (config) {
         preprocessors: {
             './karma.setup.js': ['webpack'],
             'src/**/*.ts': ['webpack'],
+            'test/post-quantum.browser.mjs': ['webpack'],
         },
     });
 };
