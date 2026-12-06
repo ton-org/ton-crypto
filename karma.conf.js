@@ -27,7 +27,7 @@ module.exports = function (config) {
 
         // frameworks to use
         // available frameworks: https://npmjs.org/browse/keyword/karma-adapter
-        frameworks: ['jasmine'],
+        frameworks: ['jasmine', 'webpack'],
 
         // list of files / patterns to load in the browser
         // Here I'm including all of the the Jest tests which are all under the __tests__ directory.
