@@ -58,6 +58,11 @@ export async function mnemonicToEntropy(mnemonicArray: string[], password?: stri
     return await hmac_sha512(mnemonicArray.join(' '), password && password.length > 0 ? password : '');
 }
 
+async function deriveMnemonicSeed(mnemonicArray: string[], salt: string, length: number, password?: string | null) {
+    const entropy = await mnemonicToEntropy(mnemonicArray, password);
+    return pbkdf2_sha512(entropy, salt, PBKDF_ITERATIONS, length);
+}
+
 export async function mnemonicToSeed(mnemonicArray: string[], seed: string, password?: string | null | undefined) {
     // https://github.com/ton-blockchain/ton/blob/24dc184a2ea67f9c47042b4104bbb4d82289fac1/tonlib/tonlib/keys/Mnemonic.cpp#L58
     // td::SecureString Mnemonic::to_seed() const {
@@ -65,8 +70,7 @@ export async function mnemonicToSeed(mnemonicArray: string[], seed: string, pass
     //   td::pbkdf2_sha512(as_slice(to_entropy()), "TON default seed", PBKDF_ITERATIONS, hash.as_mutable_slice());
     //   return hash;
     // }
-    const entropy = await mnemonicToEntropy(mnemonicArray, password);
-    return await pbkdf2_sha512(entropy, seed, PBKDF_ITERATIONS, 64);
+    return deriveMnemonicSeed(mnemonicArray, seed, 64, password);
 }
 
 /**
@@ -114,6 +118,16 @@ export async function mnemonicToWalletKey(mnemonicArray: string[], password?: st
 export async function mnemonicToHDSeed(mnemonicArray: string[], password?: string | null | undefined): Promise<Buffer> {
     mnemonicArray = normalizeMnemonic(mnemonicArray);
     return (await mnemonicToSeed(mnemonicArray, 'TON HD Keys seed', password));
+}
+
+/** Derive the 32-byte seed for ML-DSA-44 key generation (FIPS 204). */
+export function mnemonicToMlDsa44Seed(mnemonicArray: string[], password?: string | null): Promise<Buffer> {
+    return deriveMnemonicSeed(normalizeMnemonic(mnemonicArray), 'TON ML-DSA-44 seed', 32, password);
+}
+
+/** Derive SK.seed || SK.prf || PK.seed (24 bytes each) for SLH-DSA-SHA2-192s (FIPS 205). */
+export function mnemonicToSlhDsaSha2_192sSeed(mnemonicArray: string[], password?: string | null): Promise<Buffer> {
+    return deriveMnemonicSeed(normalizeMnemonic(mnemonicArray), 'TON SLH-DSA-SHA2-192s seed', 72, password);
 }
 
 /**

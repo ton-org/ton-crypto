@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { mnemonicNew } from "..";
+import { mnemonicNew, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from "..";
 import { getSecureRandomBytes } from "../primitives/getSecureRandom";
 import { mnemonicFromRandomSeed, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicValidate } from "./mnemonic";
 const testVectors = [
@@ -102,5 +102,27 @@ describe('mnemonic', () => {
     });
     it('should generate mnemonics from random seed', async () => {
         await mnemonicFromRandomSeed(await getSecureRandomBytes(32));
+    });
+
+    it('should derive both post-quantum seeds from the public TON mnemonic vector', async () => {
+        const words = ('century property cereal retire proud umbrella combine pretty shop obscure tired once ' +
+            'proof brave little siren ritual mass float ahead border shadow piano snap').split(' ');
+        expect((await mnemonicToMlDsa44Seed(words)).toString('hex')).toBe(
+            'fc1fdfd73ab09b643e631b6f12f417a272d2d35f2ed90e84f5ca79807b2f923d');
+        expect((await mnemonicToSlhDsaSha2_192sSeed(words)).toString('hex')).toBe(
+            '7971c95c783e7905d18fe51f0106ca50f6bdf59cd87248d471fb898b65328772' +
+            'f8913021d406ed7d74a9cc9d004901d7bd637cf1dc5e501f89e993016298672413f6030142ee5486');
+    });
+
+    it('should normalize mnemonic words and preserve the mnemonic password', async () => {
+        const words = ('champion keen grief silent paddle apart use panda turkey glimpse avoid poverty ' +
+            'aerobic attack social rebuild truth alley mansion enact soccer wash inject champion').split(' ');
+        const input = words.map(word => ' ' + word.toUpperCase() + ' ');
+        const password = 'Test Password';
+        expect((await mnemonicToMlDsa44Seed(input, password)).toString('hex')).toBe(
+            '9af426193b140449b09ac7286feb1546e9648e52acc376949d273fa410e31961');
+        expect((await mnemonicToSlhDsaSha2_192sSeed(input, password)).toString('hex')).toBe(
+            '56f2c115d2fdaf0c285d9e3af0190fe02096b6f70de4dfe03ec7438ec3880b0b' +
+            '655e92c0cda8b05f46381059d19f3eac1235c6ff0838c41e49c5d926fa3db94724a62868d51f8cca');
     });
 });

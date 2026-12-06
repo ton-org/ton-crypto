@@ -92,6 +92,21 @@ const mnemonicHDSeed: Buffer = await mnemonicToHDSeed(mnemonics, password); // G
 const wordlist = mnemonicWordList; // BIP39 word list
 ```
 
+### Post-quantum key generation seeds
+
+Use the same native TON mnemonic and optional mnemonic password to derive a separate
+seed for each signature scheme. As with `mnemonicToPrivateKey`, each word is lowercased
+and trimmed. Both functions use TON mnemonic entropy and PBKDF2-HMAC-SHA512 with
+100,000 iterations. The salts below are exact UTF-8 strings without a trailing NUL.
+
+| Function | Salt | Output |
+| --- | --- | --- |
+| `mnemonicToMlDsa44Seed(words, password?)` | `TON ML-DSA-44 seed` | 32 bytes |
+| `mnemonicToSlhDsaSha2_192sSeed(words, password?)` | `TON SLH-DSA-SHA2-192s seed` | 72 bytes: `SK.seed`, `SK.prf`, `PK.seed` in order (24 bytes each) |
+
+Pass the returned `Buffer` to the corresponding ML-DSA-44 or SLH-DSA-SHA2-192s key generator.
+It is secret seed material, not a public key or an expanded signing key.
+
 ## NaCL-compatible Ed25519 signing
 Ed25519 is used by TON in contracts to check signatures.
 
