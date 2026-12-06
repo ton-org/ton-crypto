@@ -6,11 +6,13 @@
   "license": "MIT",
   "main": "dist/index.js",
   "files": [
-    "dist"
+    "dist",
+    "post-quantum.mjs",
+    "post-quantum.d.mts"
   ],
   "scripts": {
     "build": "rm -fr dist && tsc --declaration",
-    "test": "jest && karma start --single-run",
+    "test": "jest && node --test test/post-quantum.node.mjs && karma start --single-run",
     "release": "yarn build && yarn test && yarn publish"
   },
   "devDependencies": {
@@ -34,6 +36,9 @@
     "@ton/crypto-primitives": "2.1.0",
     "jssha": "3.2.0",
     "tweetnacl": "1.0.3"
+  },
+  "optionalDependencies": {
+    "@noble/post-quantum": "0.7.1"
   },
   "packageManager": "yarn@4.17.0+sha512.c2957de2f9025ab14d63b24d0d8be1f1655810e22c341042c27f7ecd017b180ec12db73d69ac366d71b304ef9f069349ce462de96f04f8f1da317f4f762c95ae"
 }

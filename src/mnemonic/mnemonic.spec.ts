@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { mnemonicNew } from "..";
+import { deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed, mnemonicNew, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from "..";
 import { getSecureRandomBytes } from "../primitives/getSecureRandom";
 import { mnemonicFromRandomSeed, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicValidate } from "./mnemonic";
 const testVectors = [
@@ -102,5 +102,44 @@ describe('mnemonic', () => {
     });
     it('should generate mnemonics from random seed', async () => {
         await mnemonicFromRandomSeed(await getSecureRandomBytes(32));
+    });
+
+    it('should derive both post-quantum seeds from the public TON mnemonic vector', async () => {
+        const words = ('century property cereal retire proud umbrella combine pretty shop obscure tired once ' +
+            'proof brave little siren ritual mass float ahead border shadow piano snap').split(' ');
+        expect((await mnemonicToMlDsa44Seed(words)).toString('hex')).toBe(
+            'fc1fdfd73ab09b643e631b6f12f417a272d2d35f2ed90e84f5ca79807b2f923d');
+        expect((await mnemonicToSlhDsaSha2_192sSeed(words)).toString('hex')).toBe(
+            '7971c95c783e7905d18fe51f0106ca50f6bdf59cd87248d471fb898b65328772' +
+            'f8913021d406ed7d74a9cc9d004901d7bd637cf1dc5e501f89e993016298672413f6030142ee5486');
+    });
+
+    it('should normalize mnemonic words and preserve the mnemonic password', async () => {
+        const words = ('champion keen grief silent paddle apart use panda turkey glimpse avoid poverty ' +
+            'aerobic attack social rebuild truth alley mansion enact soccer wash inject champion').split(' ');
+        const input = words.map(word => ' ' + word.toUpperCase() + ' ');
+        const password = 'Test Password';
+        expect((await mnemonicToMlDsa44Seed(input, password)).toString('hex')).toBe(
+            '9af426193b140449b09ac7286feb1546e9648e52acc376949d273fa410e31961');
+        expect((await mnemonicToSlhDsaSha2_192sSeed(input, password)).toString('hex')).toBe(
+            '56f2c115d2fdaf0c285d9e3af0190fe02096b6f70de4dfe03ec7438ec3880b0b' +
+            '655e92c0cda8b05f46381059d19f3eac1235c6ff0838c41e49c5d926fa3db94724a62868d51f8cca');
+    });
+
+    it('derives the reserve seeds from the BIP-39 root before the account path', async () => {
+        // "abandon" 23 times followed by "art", with an empty BIP-39 passphrase.
+        const rootHex = '408b285c123836004f4b8842c89324c1f01382450c0d439af345ba7fc49acf70' +
+            '5489c6fc77dbd4e3dc1dd8cc6bc9f043db8ada1e243c4a0eafb290d399480840';
+        const root = Buffer.from(rootHex, 'hex');
+        expect((await deriveMlDsa44Seed(root)).toString('hex')).toBe(
+            '265dab8492efdf68a2c3c9fcfdb683fecf399ef67ae28e1b3faa08f15b536632');
+        expect((await deriveSlhDsaSha2_192sSeed(root)).toString('hex')).toBe(
+            '29a2f0ae0b9523374be848a71d72d99f687c4d97ffc7a710e0aa369ee987db61' +
+            '12b24e6126f95d45663738a8298dc9c52dee3d5616e96400f139c30eb472593739d173252fa136bf');
+        expect(root.toString('hex')).toBe(rootHex);
+        for (const derive of [deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed]) {
+            const rejected = await derive(Buffer.alloc(32)).then(() => false, () => true);
+            expect(rejected).toBe(true);
+        }
     });
 });

@@ -20,6 +20,10 @@ export { newSecurePassphrase } from './passwords/newSecurePassphrase';
 export { KeyPair } from './primitives/nacl';
 
 export { mnemonicNew, mnemonicValidate, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicToSeed, mnemonicToHDSeed } from './mnemonic/mnemonic';
+export {
+    deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed,
+    mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed
+} from './mnemonic/mnemonic';
 export { wordlist as mnemonicWordList } from './mnemonic/wordlist';
 
 export { sealBox, openBox } from './primitives/nacl';

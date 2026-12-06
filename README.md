@@ -18,6 +18,8 @@ Cross-platform crypto primitives for building apps for TON blockchain. Uses nati
 - SHA-512
 - HMAC-SHA-512
 - PBKDF2-SHA-512
+- ML-DSA-44
+- SLH-DSA-SHA2-192s
 - TON Mnemonics
 - NaCL sign/verify for signing (used by TON blockchain)
 - NaCL sealBox/openBox for symmetric encryption
@@ -81,7 +83,7 @@ const key: Buffer = await pbkdf2_sha512('password', 'salt', 10000, 64);
 TON uses BIP-39 styled english mnemonics with custom key deriviation and built-in checksums.
 
 ```js
-import { mnemonicNew, mnemonicValidate, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicToSeed, mnemonicWordList, KeyPair, mnemonicToHDSeed } from '@ton/crypto';
+import { mnemonicNew, mnemonicValidate, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicToSeed, mnemonicWordList, KeyPair, mnemonicToHDSeed, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from '@ton/crypto';
 const password: string | null | undefined = null; // Optional password
 const mnemonics: string[] = await mnemonicNew(24, password); // Generate new menemonics
 const mnemonicsValid: boolean = await mnemonicValidate(mnemonics, password); // Validate mnemonics
@@ -89,8 +91,51 @@ const keypair1: KeyPair = await mnemonicToPrivateKey(mnemonics, password); // Ge
 const keypair2: KeyPair = await mnemonicToWalletKey(mnemonics, password); // Generates KeyPair from mnemonics (results are SEEMS TO BE same as above)
 const mnemonicsSeed: Buffer = await mnemonicToSeed(mnemonics, 'Seed text', password); // Generates 64 bytes of seed from mnemonics and seed text.
 const mnemonicHDSeed: Buffer = await mnemonicToHDSeed(mnemonics, password); // Generates 64 bytes of seed for HD Keys
+const mlDsa44Seed: Buffer = await mnemonicToMlDsa44Seed(mnemonics, password); // Generates a 32-byte seed for ML-DSA-44
+const slhDsaSha2_192sSeed: Buffer = await mnemonicToSlhDsaSha2_192sSeed(mnemonics, password); // Generates a 72-byte seed for SLH-DSA-SHA2-192s
 const wordlist = mnemonicWordList; // BIP39 word list
 ```
+
+## Post-quantum reserve keys
+
+For native TON words use `mnemonicToMlDsa44Seed` or `mnemonicToSlhDsaSha2_192sSeed`.
+If you already have a 64-byte TON mnemonic entropy or BIP-39 seed, pass it as a `Buffer`
+to `deriveMlDsa44Seed(root)` or `deriveSlhDsaSha2_192sSeed(root)`. For BIP-39 use
+the seed **before** the account's HD path. These functions never modify the caller's root.
+
+| Scheme | PBKDF2-HMAC-SHA512 salt (UTF-8, 100,000 iterations) | Seed | Raw public key |
+| --- | --- | ---: | ---: |
+| ML-DSA-44 | `TON ML-DSA-44 seed` | 32 bytes | 1,312 bytes |
+| SLH-DSA-SHA2-192s | `TON SLH-DSA-SHA2-192s seed` | 72 bytes: `SK.seed ‖ SK.prf ‖ PK.seed` | 48 bytes |
+
+The signing API is a separate ESM entry point, so existing Ed25519 imports do not load or
+bundle the post-quantum backend. It uses the optional dependency `@noble/post-quantum@0.7.1`;
+install with optional dependencies enabled to use it. The backend requires Node >=20.19
+or a modern browser with `Object.hasOwn` and Web Crypto. Run these synchronous operations
+in a worker on the web: SLH-DSA signing in particular can take several seconds.
+
+```js
+import { mnemonicToMlDsa44Seed } from '@ton/crypto';
+import { mlDsa44 } from '@ton/crypto/post-quantum.mjs';
+
+const seed = await mnemonicToMlDsa44Seed(words);
+try {
+    // A wrong seed length throws.
+    const publicKey = mlDsa44.publicKeyFromSeed(seed);
+
+    // Sign the original message with fresh randomness. Context is optional (0–255 bytes).
+    const signature = mlDsa44.sign(message, seed, context);
+
+    // Use the same context. Invalid signatures and wrong key/signature lengths return false.
+    const valid = mlDsa44.verify(message, signature, publicKey, context);
+} finally {
+    // sign() clears its expanded key; clear your seed when done.
+    seed.fill(0);
+}
+```
+
+`slhDsaSha2_192s` uses the same API with a 72-byte seed. Both schemes work with
+`Uint8Array` and Node.js `Buffer`.
 
 ## NaCL-compatible Ed25519 signing
 Ed25519 is used by TON in contracts to check signatures.
