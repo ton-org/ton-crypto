@@ -118,21 +118,22 @@ import { mlDsa44 } from '@ton/crypto/post-quantum.mjs';
 
 const seed = await mnemonicToMlDsa44Seed(words);
 try {
+    // A wrong seed length throws.
     const publicKey = mlDsa44.publicKeyFromSeed(seed);
+
+    // Sign the original message with fresh randomness. Context is optional (0–255 bytes).
     const signature = mlDsa44.sign(message, seed, context);
+
+    // Use the same context. Invalid signatures and wrong key/signature lengths return false.
     const valid = mlDsa44.verify(message, signature, publicKey, context);
 } finally {
+    // sign() clears its expanded key; clear your seed when done.
     seed.fill(0);
 }
 ```
 
-`slhDsaSha2_192s` exposes the same three methods. Inputs and outputs are `Uint8Array`
-(including `Buffer`). Supply the original message; signing uses pure ML-DSA or SLH-DSA
-with fresh randomness. The optional context is 0–255 bytes (empty by default) and must
-match at verification. Invalid signatures and wrong key/signature lengths return `false`;
-invalid seed lengths and oversized contexts are errors. The signing wrapper clears its
-expanded secret key, but JavaScript does not guarantee complete erasure or constant-time
-execution. These are not FIPS-validated modules.
+`slhDsaSha2_192s` uses the same API with a 72-byte seed. Both schemes work with
+`Uint8Array` and Node.js `Buffer`.
 
 ## NaCL-compatible Ed25519 signing
 Ed25519 is used by TON in contracts to check signatures.
