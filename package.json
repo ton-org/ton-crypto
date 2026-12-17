@@ -1,6 +1,6 @@
 {
   "name": "@ton/crypto",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "repository": "https://github.com/ton-org/ton-crypto.git",
   "author": "Whales Corp. <developers@whalescorp.com>",
   "license": "MIT",
@@ -38,7 +38,7 @@
     "tweetnacl": "1.0.3"
   },
   "optionalDependencies": {
-    "@noble/post-quantum": "0.7.1"
+    "@noble/post-quantum": "0.8.0"
   },
   "packageManager": "yarn@4.17.0+sha512.c2957de2f9025ab14d63b24d0d8be1f1655810e22c341042c27f7ecd017b180ec12db73d69ac366d71b304ef9f069349ce462de96f04f8f1da317f4f762c95ae"
 }
