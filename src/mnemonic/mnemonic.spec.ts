@@ -142,4 +142,26 @@ describe('mnemonic', () => {
             expect(rejected).toBe(true);
         }
     });
+
+    it('derives separate reserve seeds for BIP-39 accounts, including index zero', async () => {
+        const root = Buffer.from('5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc1' +
+            '9a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4', 'hex');
+        const ml = await deriveMlDsa44Seed(root, 0);
+        const slh = await deriveSlhDsaSha2_192sSeed(root, 0);
+        expect(ml.toString('hex')).toBe('eda6003fa32c434983f22087f31b86e91380e54e18b29614fa3f180f6a7e95d1');
+        expect(slh.toString('hex')).toBe(
+            'b338f43b00d2e618a4b98af1a362339043c1167656032e366232be894049c5d6' +
+            'f8e49c63f19d12a6105ecaa9b3f07a278710d327a413b100ccc8c4c8e9c67b0d2a4ff839834b55d6');
+        expect(await deriveMlDsa44Seed(root, 1)).not.toEqual(ml);
+        expect(await deriveSlhDsaSha2_192sSeed(root, 1)).not.toEqual(slh);
+    });
+
+    it('rejects invalid TON account indices', async () => {
+        for (const derive of [deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed]) {
+            for (const index of [-1, 0.5, 0x80000000]) {
+                const rejected = await derive(Buffer.alloc(64), index).then(() => false, err => err instanceof RangeError);
+                expect(rejected).toBe(true);
+            }
+        }
+    });
 });

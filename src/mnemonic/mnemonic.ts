@@ -128,21 +128,27 @@ export async function mnemonicToHDSeed(mnemonicArray: string[], password?: strin
     return (await mnemonicToSeed(mnemonicArray, 'TON HD Keys seed', password));
 }
 
-function deriveReserveSeed(root: Buffer, salt: string, length: number) {
+function deriveReserveSeed(root: Buffer, salt: string, length: number, index?: number) {
     if (!Buffer.isBuffer(root) || root.length !== 64) {
         throw new Error('Expected a 64-byte TON entropy or BIP-39 seed');
+    }
+    if (index !== undefined) {
+        if (!Number.isInteger(index) || index < 0 || index >= 0x80000000) {
+            throw new RangeError('Expected an unsigned 31-bit TON account index');
+        }
+        salt += ` m/44'/607'/${index}'`;
     }
     return pbkdf2_sha512(root, salt, PBKDF_ITERATIONS, length);
 }
 
-/** Derive from TON mnemonic entropy or the BIP-39 seed before any HD path. */
-export async function deriveMlDsa44Seed(root: Buffer): Promise<Buffer> {
-    return deriveReserveSeed(root, 'TON ML-DSA-44 seed', 32);
+/** Derive from TON mnemonic entropy or a BIP-39 seed with an optional TON account index. */
+export async function deriveMlDsa44Seed(root: Buffer, index?: number): Promise<Buffer> {
+    return deriveReserveSeed(root, 'TON ML-DSA-44 seed', 32, index);
 }
 
-/** Same root as deriveMlDsa44Seed, with a separate domain and output length. */
-export async function deriveSlhDsaSha2_192sSeed(root: Buffer): Promise<Buffer> {
-    return deriveReserveSeed(root, 'TON SLH-DSA-SHA2-192s seed', 72);
+/** Same root and optional index as deriveMlDsa44Seed, with a separate domain and output length. */
+export async function deriveSlhDsaSha2_192sSeed(root: Buffer, index?: number): Promise<Buffer> {
+    return deriveReserveSeed(root, 'TON SLH-DSA-SHA2-192s seed', 72, index);
 }
 
 /** Derive the 32-byte seed for ML-DSA-44 key generation (FIPS 204). */
