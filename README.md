@@ -91,28 +91,30 @@ const keypair1: KeyPair = await mnemonicToPrivateKey(mnemonics, password); // Ge
 const keypair2: KeyPair = await mnemonicToWalletKey(mnemonics, password); // Generates KeyPair from mnemonics (results are SEEMS TO BE same as above)
 const mnemonicsSeed: Buffer = await mnemonicToSeed(mnemonics, 'Seed text', password); // Generates 64 bytes of seed from mnemonics and seed text.
 const mnemonicHDSeed: Buffer = await mnemonicToHDSeed(mnemonics, password); // Generates 64 bytes of seed for HD Keys
-const mlDsa44Seed: Buffer = await mnemonicToMlDsa44Seed(mnemonics, password); // Generates a 32-byte seed for ML-DSA-44
-const slhDsaSha2_192sSeed: Buffer = await mnemonicToSlhDsaSha2_192sSeed(mnemonics, password); // Generates a 72-byte seed for SLH-DSA-SHA2-192s
+const mlDsa44Seed: Buffer = await mnemonicToMlDsa44Seed(mnemonics, password); // TEP-911: Generates a 32-byte seed for ML-DSA-44
+const slhDsaSha2_192sSeed: Buffer = await mnemonicToSlhDsaSha2_192sSeed(mnemonics, password); // TEP-911: Generates a 72-byte seed for SLH-DSA-SHA2-192s
 const wordlist = mnemonicWordList; // BIP39 word list
 ```
 
-## Post-quantum reserve keys
+## Post-quantum reserve keys (TEP-911)
 
-For native TON words use `mnemonicToMlDsa44Seed` or `mnemonicToSlhDsaSha2_192sSeed`.
-If you already have a 64-byte TON mnemonic entropy or BIP-39 seed, pass it as a `Buffer`
-to `deriveMlDsa44Seed(root)` or `deriveSlhDsaSha2_192sSeed(root)`. For BIP-39 use
-the seed **before** the account's HD path. These functions never modify the caller's root.
+[TEP-911](https://github.com/ton-blockchain/TEPs/blob/master/text/0911-post-quantum-backup-commitments.md)
+defines post-quantum backup commitments for TON wallets using ML-DSA-44 and SLH-DSA-SHA2-192s.
 
-| Scheme | PBKDF2-HMAC-SHA512 salt (UTF-8, 100,000 iterations) | Seed | Raw public key |
-| --- | --- | ---: | ---: |
-| ML-DSA-44 | `TON ML-DSA-44 seed` | 32 bytes | 1,312 bytes |
-| SLH-DSA-SHA2-192s | `TON SLH-DSA-SHA2-192s seed` | 72 bytes: `SK.seed ‖ SK.prf ‖ PK.seed` | 48 bytes |
+> [!NOTE]
+> TEP-911 covers reserve keys only. A separate standard for deriving primary
+> post-quantum signing keys for new wallets is currently under development.
 
-The signing API is a separate ESM entry point, so existing Ed25519 imports do not load or
-bundle the post-quantum backend. It uses the optional dependency `@noble/post-quantum@0.7.1`;
-install with optional dependencies enabled to use it. The backend requires Node >=20.19
-or a modern browser with `Object.hasOwn` and Web Crypto. Run these synchronous operations
-in a worker on the web: SLH-DSA signing in particular can take several seconds.
+| Scheme | Native TON mnemonic | BIP-39 seed | Seed size |
+| --- | --- | --- | ---: |
+| ML-DSA-44 | `mnemonicToMlDsa44Seed(words)` | `deriveMlDsa44Seed(root, index)` | 32 bytes |
+| SLH-DSA-SHA2-192s | `mnemonicToSlhDsaSha2_192sSeed(words)` | `deriveSlhDsaSha2_192sSeed(root, index)` | 72 bytes |
+
+For BIP-39, use the 64-byte seed before HD derivation. The optional TON account index
+is recommended to prevent reserve key reuse across accounts.
+
+Public key generation and signing are available through a separate ESM entry point
+using the optional `@noble/post-quantum` dependency.
 
 ```js
 import { mnemonicToMlDsa44Seed } from '@ton/crypto';
@@ -120,22 +122,16 @@ import { mlDsa44 } from '@ton/crypto/post-quantum.mjs';
 
 const seed = await mnemonicToMlDsa44Seed(words);
 try {
-    // A wrong seed length throws.
     const publicKey = mlDsa44.publicKeyFromSeed(seed);
-
-    // Sign the original message with fresh randomness. Context is optional (0–255 bytes).
-    const signature = mlDsa44.sign(message, seed, context);
-
-    // Use the same context. Invalid signatures and wrong key/signature lengths return false.
-    const valid = mlDsa44.verify(message, signature, publicKey, context);
+    const signature = mlDsa44.sign(message, seed);
+    const valid = mlDsa44.verify(message, signature, publicKey);
 } finally {
-    // sign() clears its expanded key; clear your seed when done.
     seed.fill(0);
 }
 ```
 
-`slhDsaSha2_192s` uses the same API with a 72-byte seed. Both schemes work with
-`Uint8Array` and Node.js `Buffer`.
+`slhDsaSha2_192s` provides the same API. Both schemes support an optional signing
+context of up to 255 bytes. In browsers, run these synchronous operations in a worker.
 
 ## NaCL-compatible Ed25519 signing
 Ed25519 is used by TON in contracts to check signatures.
