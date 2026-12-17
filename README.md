@@ -82,8 +82,9 @@ const key: Buffer = await pbkdf2_sha512('password', 'salt', 10000, 64);
 ## TON mnemonics
 TON uses BIP-39 styled english mnemonics with custom key deriviation and built-in checksums.
 
-```js
-import { mnemonicNew, mnemonicValidate, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicToSeed, mnemonicWordList, KeyPair, mnemonicToHDSeed, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from '@ton/crypto';
+```ts
+import { mnemonicNew, mnemonicValidate, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicToSeed, mnemonicWordList, mnemonicToHDSeed, tep911 } from '@ton/crypto';
+import type { KeyPair } from '@ton/crypto';
 const password: string | null | undefined = null; // Optional password
 const mnemonics: string[] = await mnemonicNew(24, password); // Generate new menemonics
 const mnemonicsValid: boolean = await mnemonicValidate(mnemonics, password); // Validate mnemonics
@@ -91,8 +92,8 @@ const keypair1: KeyPair = await mnemonicToPrivateKey(mnemonics, password); // Ge
 const keypair2: KeyPair = await mnemonicToWalletKey(mnemonics, password); // Generates KeyPair from mnemonics (results are SEEMS TO BE same as above)
 const mnemonicsSeed: Buffer = await mnemonicToSeed(mnemonics, 'Seed text', password); // Generates 64 bytes of seed from mnemonics and seed text.
 const mnemonicHDSeed: Buffer = await mnemonicToHDSeed(mnemonics, password); // Generates 64 bytes of seed for HD Keys
-const mlDsa44Seed: Buffer = await mnemonicToMlDsa44Seed(mnemonics, password); // TEP-911: Generates a 32-byte seed for ML-DSA-44
-const slhDsaSha2_192sSeed: Buffer = await mnemonicToSlhDsaSha2_192sSeed(mnemonics, password); // TEP-911: Generates a 72-byte seed for SLH-DSA-SHA2-192s
+const mlDsa44Seed: Buffer = await tep911.mnemonicToMlDsa44Seed(mnemonics, password); // 32 bytes
+const slhDsaSha2_192sSeed: Buffer = await tep911.mnemonicToSlhDsaSha2_192sSeed(mnemonics, password); // 72 bytes
 const wordlist = mnemonicWordList; // BIP39 word list
 ```
 
@@ -105,10 +106,13 @@ defines post-quantum backup commitments for TON wallets using ML-DSA-44 and SLH-
 > TEP-911 covers reserve keys only. A separate standard for deriving primary
 > post-quantum signing keys for new wallets is currently under development.
 
+Starting with `@ton/crypto` 4.0.2, use the `tep911` namespace for reserve key derivation.
+The original top-level functions remain available as deprecated aliases.
+
 | Scheme | Native TON mnemonic | BIP-39 seed | Seed size |
 | --- | --- | --- | ---: |
-| ML-DSA-44 | `mnemonicToMlDsa44Seed(words)` | `deriveMlDsa44Seed(root, index)` | 32 bytes |
-| SLH-DSA-SHA2-192s | `mnemonicToSlhDsaSha2_192sSeed(words)` | `deriveSlhDsaSha2_192sSeed(root, index)` | 72 bytes |
+| ML-DSA-44 | `tep911.mnemonicToMlDsa44Seed(words)` | `tep911.deriveMlDsa44Seed(root, index)` | 32 bytes |
+| SLH-DSA-SHA2-192s | `tep911.mnemonicToSlhDsaSha2_192sSeed(words)` | `tep911.deriveSlhDsaSha2_192sSeed(root, index)` | 72 bytes |
 
 For BIP-39, use the 64-byte seed before HD derivation. The optional TON account index
 is recommended to prevent reserve key reuse across accounts.
@@ -117,10 +121,10 @@ Public key generation and signing are available through a separate ESM entry poi
 using the optional `@noble/post-quantum` dependency.
 
 ```js
-import { mnemonicToMlDsa44Seed } from '@ton/crypto';
+import { tep911 } from '@ton/crypto';
 import { mlDsa44 } from '@ton/crypto/post-quantum.mjs';
 
-const seed = await mnemonicToMlDsa44Seed(words);
+const seed = await tep911.mnemonicToMlDsa44Seed(words);
 try {
     const publicKey = mlDsa44.publicKeyFromSeed(seed);
     const signature = mlDsa44.sign(message, seed);
