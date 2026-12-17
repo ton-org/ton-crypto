@@ -1,6 +1,6 @@
 {
   "name": "@ton/crypto",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "repository": "https://github.com/ton-org/ton-crypto.git",
   "author": "Whales Corp. <developers@whalescorp.com>",
   "license": "MIT",

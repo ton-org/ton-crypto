@@ -6,9 +6,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed, mnemonicNew, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } from "..";
+import * as tonCrypto from "..";
 import { getSecureRandomBytes } from "../primitives/getSecureRandom";
 import { mnemonicFromRandomSeed, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicValidate } from "./mnemonic";
+
+const { mnemonicNew, tep911 } = tonCrypto;
+const { deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed, mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed } = tep911;
+
 const testVectors = [
     {
         mnemonics: ['hospital', 'stove', 'relief', 'fringe', 'tongue', 'always', 'charge', 'angry', 'urge',
@@ -102,6 +106,13 @@ describe('mnemonic', () => {
     });
     it('should generate mnemonics from random seed', async () => {
         await mnemonicFromRandomSeed(await getSecureRandomBytes(32));
+    });
+
+    it('keeps the original reserve seed exports as aliases of the TEP-911 functions', () => {
+        expect(tonCrypto.deriveMlDsa44Seed).toBe(tep911.deriveMlDsa44Seed);
+        expect(tonCrypto.deriveSlhDsaSha2_192sSeed).toBe(tep911.deriveSlhDsaSha2_192sSeed);
+        expect(tonCrypto.mnemonicToMlDsa44Seed).toBe(tep911.mnemonicToMlDsa44Seed);
+        expect(tonCrypto.mnemonicToSlhDsaSha2_192sSeed).toBe(tep911.mnemonicToSlhDsaSha2_192sSeed);
     });
 
     it('should derive both post-quantum seeds from the public TON mnemonic vector', async () => {

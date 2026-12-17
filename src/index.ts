@@ -21,9 +21,10 @@ export { KeyPair } from './primitives/nacl';
 
 export { mnemonicNew, mnemonicValidate, mnemonicToPrivateKey, mnemonicToWalletKey, mnemonicToSeed, mnemonicToHDSeed } from './mnemonic/mnemonic';
 export {
+    tep911,
     deriveMlDsa44Seed, deriveSlhDsaSha2_192sSeed,
     mnemonicToMlDsa44Seed, mnemonicToSlhDsaSha2_192sSeed
-} from './mnemonic/mnemonic';
+} from './mnemonic/tep911';
 export { wordlist as mnemonicWordList } from './mnemonic/wordlist';
 
 export { sealBox, openBox } from './primitives/nacl';
