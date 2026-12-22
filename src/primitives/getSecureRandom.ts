@@ -16,7 +16,7 @@ export async function getSecureRandomBytes(size: number): Promise<Buffer> {
 }
 
 export async function getSecureRandomWords(size: number): Promise<Uint16Array> {
-    return getSecureRandomWords(size);
+    return internalWords(size);
 }
 
 export async function getSecureRandomNumber(min: number, max: number) {

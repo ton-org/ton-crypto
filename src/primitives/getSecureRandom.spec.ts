@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { getSecureRandomNumber } from "..";
+import { getSecureRandomNumber, getSecureRandomWords } from "..";
 
 describe('getSecureRandom', () => {
     it('should generate correct numbers', async () => {
@@ -15,5 +15,10 @@ describe('getSecureRandom', () => {
             expect(r).toBeGreaterThanOrEqual(0);
             expect(r).toBeLessThan(10);
         }
+    });
+    it('should generate secure random words without stack overflow', async () => {
+        const words = await getSecureRandomWords(16);
+        expect(words).toBeInstanceOf(Uint16Array);
+        expect(words.length).toBe(16);
     });
 });
