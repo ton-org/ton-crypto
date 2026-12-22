@@ -26,6 +26,11 @@ const VECTORS = [
         key: Buffer.from('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'hex'),
         data: Buffer.from('dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', 'hex'),
         output: Buffer.from('fa73b0089d56a284efb0f0756c890be9b1b5dbdd8ee81a3655f83e33b2279d39bf3e848279a722c806b485a47e67c807b946a337bee8942674278859e13292fb', 'hex')
+    },
+    {
+        key: Buffer.alloc(131, 0xaa),
+        data: Buffer.from('Test Using Larger Than Block-Size Key - Hash Key First', 'utf-8'),
+        output: Buffer.from('80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f3526b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598', 'hex')
     }
 ]
 
@@ -41,5 +46,15 @@ describe('hmac_sha512', () => {
             let res = await hmac_sha512_fallback(vec.key, vec.data);
             expect(res).toEqual(vec.output);
         }
+    });
+
+    it('should match native HMAC for UTF-8 strings and buffer slices', async () => {
+        const key = 'clé';
+        const data = 'Привет, TON!';
+        const expected = await hmac_sha512(key, data);
+        const keyBytes = Buffer.from(`_${key}_`).subarray(1, -1);
+        const dataBytes = Buffer.from(`_${data}_`).subarray(1, -1);
+        expect(await hmac_sha512_fallback(key, data)).toEqual(expected);
+        expect(await hmac_sha512_fallback(keyBytes, dataBytes)).toEqual(expected);
     });
 });

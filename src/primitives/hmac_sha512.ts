@@ -12,12 +12,12 @@ import { hmac_sha512 as internal } from '@ton/crypto-primitives';
 export async function hmac_sha512_fallback(key: string | Buffer, data: string | Buffer): Promise<Buffer> {
     let keyBuffer: Buffer = typeof key === 'string' ? Buffer.from(key, 'utf-8') : key;
     let dataBuffer: Buffer = typeof data === 'string' ? Buffer.from(data, 'utf-8') : data;
-    const shaObj = new jsSHA("SHA-512", "HEX", {
-        hmacKey: { value: keyBuffer.toString('hex'), format: "HEX" },
+    const shaObj = new jsSHA("SHA-512", "UINT8ARRAY", {
+        hmacKey: { value: keyBuffer, format: "UINT8ARRAY" },
     });
-    shaObj.update(dataBuffer.toString('hex'));
-    const hmac = shaObj.getHash("HEX");
-    return Buffer.from(hmac, 'hex');
+    shaObj.update(dataBuffer);
+    const hmac = shaObj.getHash("UINT8ARRAY");
+    return Buffer.from(hmac.buffer, hmac.byteOffset, hmac.byteLength);
 }
 
 export function hmac_sha512(key: string | Buffer, data: string | Buffer): Promise<Buffer> {
